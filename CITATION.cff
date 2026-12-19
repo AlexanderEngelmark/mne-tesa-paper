@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite this repository together with the paper and the Biabani et al. (2024) dataset."
+title: "MNE-TESA code: comparing preprocessing of TMS-EEG data between MATLAB and Python"
+version: 1.0.0
+date-released: 2026-12-19
+authors:
+  - family-names: Engelmark
+    given-names: Alexander
+  - family-names: Wegmann
+    given-names: Bertil
+  - family-names: Wahlgren
+    given-names: Carl
+  - family-names: Rogasch
+    given-names: Nigel C.
+  - family-names: Thordstein
+    given-names: Magnus
