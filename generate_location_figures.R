@@ -3,21 +3,24 @@
 # MNE-TESA Paper -- Per-Location Publication Figure Generator
 # ============================================================================
 # Generates the five summary manuscript figures for each stimulation site
-# (DLPFC, FEF, PP) using the aggregated per-site outputs (by default the v2
-# re-run outputs in analysis_outputs_v3/aggregate/<site>/; override with the
-# MNE_TESA_FIG_BASE / MNE_TESA_MAD_BASE environment variables).
+# (DLPFC, FEF, PP) using the aggregated per-site outputs under
+# analysis_outputs_v5/aggregate/<site>/.
 #
-# Output: mypaper_jnm/Img/r_<site>_*.png
+# Output: figures/r_<site>_*.png
 # ============================================================================
 
-.libPaths("/home/alexander/R_libs")
+# SET THIS: R library directory containing the required packages. Leave empty
+# to use the default R library paths.
+R_LIB_PATH <- ""
+if (nzchar(R_LIB_PATH)) .libPaths(R_LIB_PATH)
 
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 library(cowplot)
 
-IMG_DIR <- "mypaper_jnm/Img"
+# SET THIS: output directory for the generated figures.
+IMG_DIR <- "figures"
 if (!dir.exists(IMG_DIR)) dir.create(IMG_DIR, recursive = TRUE)
 
 COL_MATLAB <- "#1f4e79"
@@ -342,12 +345,10 @@ generate_step_examples <- function(site, output_root, img_dir) {
   }
 }
 
-# Base directories for the aggregated outputs. Defaults are the v2 re-run
-# outputs (analysis_outputs_v3/aggregate/, written by aggregate_metrics_v2.py).
-# Set MNE_TESA_FIG_BASE / MNE_TESA_MAD_BASE to regenerate figures from the old
-# analysis_outputs_r/by_location/ + analysis_outputs_mad/ outputs instead.
-OUT_BASE <- Sys.getenv("MNE_TESA_FIG_BASE", "analysis_outputs_v3/aggregate")
-MAD_BASE <- Sys.getenv("MNE_TESA_MAD_BASE", "analysis_outputs_v3/aggregate/mad")
+# SET THIS: aggregated-output directories. These point at the v5 outputs
+# written by summarize_full_v5.py.
+OUT_BASE <- "analysis_outputs_v5/aggregate"
+MAD_BASE <- "analysis_outputs_v5/aggregate/mad"
 
 main <- function() {
   sites <- c("DLPFC", "FEF", "PP", "ALL")

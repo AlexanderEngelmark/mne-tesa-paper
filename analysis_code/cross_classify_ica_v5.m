@@ -15,8 +15,10 @@ function cross_classify_ica_v5(set_file, py_mne_dir, python_info_dir, out_dir, t
     end
     script_dir = fileparts(mfilename('fullpath'));
     addpath(script_dir);
-    eeglab_dir = '/home/alexander/Programs/matlab_path/eeglab';
-    fastica_dir = '/home/alexander/Programs/matlab_path/FastICA';
+    % SET THESE: EEGLAB and FastICA installation directories. The TESA
+    % directory is resolved automatically relative to this file.
+    eeglab_dir = '/path/to/eeglab';
+    fastica_dir = '/path/to/FastICA';
     tesa_dir = fullfile(fileparts(script_dir), 'TESA');
     addpath(eeglab_dir);
     addpath(fastica_dir);

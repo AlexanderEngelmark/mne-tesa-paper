@@ -12,8 +12,8 @@ import h5py
 import pandas as pd
 
 import aggregate_metrics_v5 as aggregate
-import run_review_followup_v3 as runner
-import summarize_review_followup_v3 as base
+import v5_ica as runner
+import v5_ica_summary as base
 from split_half_reliability_v5 import main as reliability_main
 
 OUT_ROOT = runner.REPO / "analysis_outputs_v5"
@@ -101,6 +101,17 @@ def main() -> None:
     ]
     reliability_main()
     aggregate_reverse()
+    subprocess.run(
+        [
+            sys.executable,
+            "analysis_code/compare_ica_categories.py",
+            "--mne_root", str(OUT_ROOT / "category_comparison_inputs" / "mne"),
+            "--matlab_root", str(OUT_ROOT / "category_comparison_inputs" / "matlab"),
+            "--output_dir", str(OUT_ROOT / "category_comparison"),
+            "--count_output", str(OUT_ROOT / "ica_label_count_summary.csv"),
+        ],
+        check=True,
+    )
     print(f"All v5 summaries written beneath {OUT_ROOT}")
 
 

@@ -14,8 +14,10 @@ function compare_full_tmp_v5(set_file, py_mne_dir, ind_out_dir, cum_out_dir, tri
 
     script_dir = fileparts(mfilename('fullpath'));
     addpath(script_dir);
-    eeglab_dir = '/home/alexander/Programs/matlab_path/eeglab';
-    fastica_dir = '/home/alexander/Programs/matlab_path/FastICA';
+    % SET THESE: EEGLAB and FastICA installation directories. The TESA
+    % directory is resolved automatically relative to this file.
+    eeglab_dir = '/path/to/eeglab';
+    fastica_dir = '/path/to/FastICA';
     tesa_dir = fullfile(fileparts(script_dir), 'TESA');
     if exist(eeglab_dir, 'dir'), addpath(eeglab_dir); else, warning('EEGLAB directory not found: %s', eeglab_dir); end
     if exist(fastica_dir, 'dir'), addpath(fastica_dir); else, warning('FastICA directory not found: %s', fastica_dir); end

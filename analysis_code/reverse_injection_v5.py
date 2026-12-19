@@ -18,12 +18,12 @@ Existing reverse outputs are retained and skipped. Original subject data and
 previous analysis outputs are read-only inputs and are never modified.
 
 Example (not executed as part of manuscript preparation):
-    .venv312/bin/python analysis_code/reverse_injection.py \
-        --data-root /media/alexander/T7/xnat_eeglab_mne \
-        --output-root /media/alexander/T7/mne_tesa_reverse_injection_tmp \
+    python analysis_code/reverse_injection.py \
+        --data-root /path/to/xnat_eeglab_mne \
+        --output-root /path/to/scratch/mne_tesa_reverse_injection_tmp \
         --subject GWM130_SP_DLPFC
 
-Use .venv312 because the reverse ICA steps require the mne-tesa environment.
+Activate the conda environment created from environment.yml before running.
 """
 
 from __future__ import annotations
@@ -41,7 +41,11 @@ from mne.preprocessing import fix_stim_artifact
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from analysis_code.process_v2 import save_ica_info  # noqa: E402
+# SET THIS: scratch directory used by run_full_pipeline_v5.py. Reverse output
+# must not be written directly to this directory.
+V5_TMP_ROOT = Path("/path/to/scratch/mne_tesa_full_pipeline_v5_tmp")
+
+from analysis_code.process_v5 import save_ica_info  # noqa: E402
 from mne_tesa import (  # noqa: E402
     ICA_TESA,
     tesa_class_comp,
@@ -276,7 +280,7 @@ def main() -> None:
     output_root = args.output_root.resolve()
     if not data_root.is_dir():
         raise SystemExit(f"Dataset root not found: {data_root}")
-    allowed_scratch = Path("/media/alexander/T7/mne_tesa_full_pipeline_v5_tmp").resolve()
+    allowed_scratch = V5_TMP_ROOT.resolve()
     nested_v5_scratch = data_root == allowed_scratch and allowed_scratch in output_root.parents
     if output_root == data_root or (data_root in output_root.parents and not nested_v5_scratch):
         raise SystemExit("Output root must be outside the read-only source dataset")

@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Generate publication-ready figures for the count-based ICA label comparison.
 
-Reads ``analysis_outputs_ica_comp/ica_label_count_summary.csv`` and writes
-PNG figures to ``analysis_outputs_ica_comp/figures/``.
+Reads ``analysis_outputs_v5/ica_label_count_summary.csv`` and writes
+PNG figures to ``analysis_outputs_v5/figures/``.
 """
 
 import argparse
@@ -105,12 +105,12 @@ def main():
     parser = argparse.ArgumentParser(description="Plot ICA label count comparison.")
     parser.add_argument(
         "--count_csv",
-        default="analysis_outputs_ica_comp/ica_label_count_summary.csv",
+        default="analysis_outputs_v5/ica_label_count_summary.csv",
         help="Path to the count-based summary CSV.",
     )
     parser.add_argument(
         "--out_dir",
-        default="analysis_outputs_ica_comp/figures",
+        default="analysis_outputs_v5/figures",
         help="Directory to write PNG figures.",
     )
     args = parser.parse_args()

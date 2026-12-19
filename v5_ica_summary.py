@@ -1,25 +1,16 @@
 #!/usr/bin/env python3
-"""Aggregate the non-destructive v3 reviewer follow-up outputs.
-
-Run after run_review_followup_v3.py has completed all 54 recordings.
-All outputs are written beneath analysis_outputs_v3/; v1/v2 outputs and the
-study dataset are only read.
-"""
+"""Shared ICA and classification summarizers for the v5 comparison."""
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
-from pathlib import Path
 
 import h5py
 import numpy as np
 import pandas as pd
 
-from compare_unmixing_v2 import _corr_rows, greedy_match
 from main import DATA_ROOT, _load_hdf5
-from run_review_followup_v3 import (
+from v5_ica import (
     CATEGORIES,
     CROSS_ROOT,
     INFO_ROOT,
@@ -53,7 +44,7 @@ def _jaccard(a: set[int], b: set[int]) -> float:
 
 
 def load_own_matlab(subject: str, round_: int) -> dict:
-    path = INFO_ROOT / subject / f"{subject}_matlab_own_ica{round_}.mat"
+    path = INFO_ROOT / subject / f"{subject}_own_ica{round_}_info.mat"
     with h5py.File(path, "r") as f:
         return {
             "unmixing": f["unmixing"][:].T,
@@ -70,6 +61,29 @@ def component_variance(data: np.ndarray, unmixing: np.ndarray) -> np.ndarray:
     sources = np.einsum("kc,etc->ekt", unmixing, data)
     variances = np.var(sources.mean(axis=0), axis=1, ddof=1)
     return 100 * variances / variances.sum()
+
+
+def _corr_rows(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Absolute Pearson correlation between each row of a and each row of b."""
+    a = a - a.mean(axis=1, keepdims=True)
+    b = b - b.mean(axis=1, keepdims=True)
+    na = np.linalg.norm(a, axis=1, keepdims=True)
+    nb = np.linalg.norm(b, axis=1, keepdims=True)
+    na[na == 0] = 1.0
+    nb[nb == 0] = 1.0
+    return np.abs((a / na) @ (b / nb).T)
+
+
+def greedy_match(corr: np.ndarray) -> list[tuple[int, int, float]]:
+    """Greedy 1-to-1 matching by descending absolute correlation."""
+    pairs = []
+    corr = corr.copy()
+    while corr.size and corr.max() > 0:
+        i, j = np.unravel_index(np.argmax(corr), corr.shape)
+        pairs.append((int(i), int(j), float(corr[i, j])))
+        corr[i, :] = 0
+        corr[:, j] = 0
+    return pairs
 
 
 def summarize_cross_classification() -> None:
@@ -276,20 +290,3 @@ def summarize_interpolation_windows() -> None:
     pd.DataFrame(rows).to_csv(OUT_ROOT / "interpolation_window_check.csv", index=False)
 
 
-def main() -> None:
-    metric_files = list(OUT_ROOT.glob("*_individual_metrics.csv"))
-    if len(metric_files) != 54:
-        raise SystemExit(f"Expected 54 individual metric files, found {len(metric_files)}")
-    subprocess.run(
-        [sys.executable, "aggregate_metrics_v2.py", "--in-root", str(OUT_ROOT),
-         "--out-root", str(OUT_ROOT / "aggregate")],
-        check=True,
-    )
-    summarize_cross_classification()
-    summarize_actual_pipelines()
-    summarize_interpolation_windows()
-    print(f"All reviewer follow-up summaries written to {OUT_ROOT}")
-
-
-if __name__ == "__main__":
-    main()

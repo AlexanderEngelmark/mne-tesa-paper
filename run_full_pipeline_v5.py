@@ -23,9 +23,8 @@ import numpy as np
 import pandas as pd
 from scipy.io import loadmat
 
-import rerun_pipeline_tmp as metrics_base
-import run_review_followup_v3 as base
-from analysis_code.compare_reverse_injection import _load_pair as load_reverse_pair
+import v5_metrics as metrics_base
+import v5_ica as base
 from split_half_reliability_v5 import split_half_recording
 
 OUT_ROOT = base.REPO / "analysis_outputs_v5"
@@ -34,8 +33,12 @@ VALIDATION_ROOT = OUT_ROOT / "validation"
 RELIABILITY_ROOT = OUT_ROOT / "reliability"
 REVERSE_INFO_ROOT = OUT_ROOT / "reverse_ica_info"
 ACTUAL_INFO_ROOT = OUT_ROOT / "actual_ica_info"
+CATEGORY_INPUT_ROOT = OUT_ROOT / "category_comparison_inputs"
 REVERSE_STEPS = (3, 7, 8, 12, 13)
-DEFAULT_TMP_ROOT = Path("/media/alexander/T7/mne_tesa_full_pipeline_v5_tmp")
+
+# SET THIS: scratch directory for per-recording intermediates. It must be
+# outside the read-only source dataset and outside this repository.
+DEFAULT_TMP_ROOT = Path("/path/to/scratch/mne_tesa_full_pipeline_v5_tmp")
 
 base.OUT_ROOT = OUT_ROOT
 base.CROSS_ROOT = CROSS_ROOT
@@ -193,6 +196,15 @@ def recording_complete(subject: str) -> bool:
             (ACTUAL_INFO_ROOT / subject / f"{subject}_own_ica{round_}_info.mat").exists()
             for round_ in (1, 2)
         )
+        and all(
+            (CATEGORY_INPUT_ROOT / "mne" / subject / f"ica{round_}_info.mat").exists()
+            for round_ in (1, 2)
+        )
+        and all(
+            (CATEGORY_INPUT_ROOT / "matlab" / subject / "cumulative" /
+             f"{subject}_cumulative_step{step}_ica.mat").exists()
+            for step in (7, 12)
+        )
         and base.subject_complete(subject, CROSS_ROOT / subject)
     )
 
@@ -251,6 +263,20 @@ def run_subject(subj_dir: Path, tmp_root: Path, n_splits: int, keep_scratch: boo
     for round_ in (1, 2):
         info_name = f"{subject}_own_ica{round_}_info.mat"
         shutil.copy2(tmp_cum / info_name, actual_info_dir / info_name)
+    category_mne_dir = CATEGORY_INPUT_ROOT / "mne" / subject
+    category_matlab_dir = CATEGORY_INPUT_ROOT / "matlab" / subject / "cumulative"
+    category_mne_dir.mkdir(parents=True, exist_ok=True)
+    category_matlab_dir.mkdir(parents=True, exist_ok=True)
+    for round_ in (1, 2):
+        shutil.copy2(
+            tmp_mne / f"ica{round_}_info.mat",
+            category_mne_dir / f"ica{round_}_info.mat",
+        )
+        step = 7 if round_ == 1 else 12
+        shutil.copy2(
+            tmp_cum / f"{subject}_own_ica{round_}_info.mat",
+            category_matlab_dir / f"{subject}_cumulative_step{step}_ica.mat",
+        )
     run_python_classifiers(subject, tmp_mne, tmp_info, out_dir)
 
     cumulative = metrics_cumulative(tmp_cum, tmp_mne, subject)
@@ -274,7 +300,9 @@ def run_subject(subj_dir: Path, tmp_root: Path, n_splits: int, keep_scratch: boo
     )
     reverse_rows = []
     for step in REVERSE_STEPS:
-        gmfa_a, gmfa_b, fisher_z = load_reverse_pair(tmp_root, tmp_reverse, subject, step)
+        gmfa_a, gmfa_b, fisher_z = metrics_base._load_pair(
+            tmp_root, tmp_reverse, subject, step
+        )
         reverse_rows.append(pd.DataFrame({
             "step": step, "time_ms": np.linspace(
                 metrics_base.T_MIN_MS, metrics_base.T_MAX_MS, metrics_base.N_TIME_POINTS
@@ -322,7 +350,11 @@ def run_subject(subj_dir: Path, tmp_root: Path, n_splits: int, keep_scratch: boo
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--subject")
-    parser.add_argument("--data-root", type=Path, default=base.DEFAULT_DATA_ROOT)
+    parser.add_argument(
+        "--data-root", type=Path, default=base.DEFAULT_DATA_ROOT,
+        help="Dataset root with one folder per recording. Set DATA_ROOT in main.py "
+             "or pass this option.",
+    )
     parser.add_argument("--tmp-root", type=Path, default=DEFAULT_TMP_ROOT)
     parser.add_argument("--n-splits", type=int, default=100)
     parser.add_argument("--keep-scratch", action="store_true")
@@ -340,14 +372,14 @@ def main() -> None:
         raise SystemExit("Scratch root must not contain the v5 output root")
     for directory in (
         OUT_ROOT, CROSS_ROOT, VALIDATION_ROOT, RELIABILITY_ROOT,
-        REVERSE_INFO_ROOT, ACTUAL_INFO_ROOT,
+        REVERSE_INFO_ROOT, ACTUAL_INFO_ROOT, CATEGORY_INPUT_ROOT,
     ):
         directory.mkdir(parents=True, exist_ok=True)
     tmp_root.mkdir(parents=True, exist_ok=True)
 
     snapshot_file = OUT_ROOT / "pre_run_snapshot.json"
     if not snapshot_file.exists():
-        snapshot_file.write_text(json.dumps(base.snapshot_existing(data_root), indent=2))
+        snapshot_file.write_text(json.dumps(metrics_base.snapshot_existing(data_root), indent=2))
 
     subjects = sorted(path for path in data_root.iterdir() if path.is_dir())
     if args.subject:
@@ -386,7 +418,7 @@ def main() -> None:
         if record["status"] != "ok":
             raise SystemExit(f"Stopping after failure in {subject}: {record.get('error')}")
 
-    problems = base.verify_snapshot(json.loads(snapshot_file.read_text()), data_root)
+    problems = metrics_base.verify_snapshot(json.loads(snapshot_file.read_text()), data_root)
     if problems:
         raise SystemExit("Protected dataset outputs changed:\n" + "\n".join(problems))
     manifest.update(

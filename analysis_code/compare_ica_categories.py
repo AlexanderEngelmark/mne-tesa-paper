@@ -14,11 +14,12 @@ This avoids the arbitrary ICA component-ordering problem.  Outputs are:
     Per subject / ICA round / category counts and correlation statistics.
 - ica_component_category_match_details.csv
     One row per component, listing its best match in the other pipeline.
+- ica_label_count_summary.csv
+    Per subject / ICA round / category component counts for each pipeline.
 - ica_component_category_match.png
     Visual summary of counts and best-match correlations.
 """
 import argparse
-import re
 from pathlib import Path
 
 import h5py
@@ -444,6 +445,11 @@ def main():
     parser.add_argument("--mne_root", required=True, help="Root of MNE-TESA ICA outputs")
     parser.add_argument("--matlab_root", required=True, help="Root of MATLAB-TESA ICA outputs")
     parser.add_argument("--output_dir", default=".", help="Where to write CSVs and figure")
+    parser.add_argument(
+        "--count_output",
+        default=None,
+        help="Optional path for the per-subject ICA count summary CSV.",
+    )
     parser.add_argument("--corr_threshold", type=float, default=0.8, help="Correlation threshold for a match")
     args = parser.parse_args()
 
@@ -465,6 +471,13 @@ def main():
 
     summary_df = pd.DataFrame(all_summary)
     details_df = pd.DataFrame(all_details)
+    count_df = summary_df[["subject", "ica_round", "category", "n_mne", "n_matlab"]].rename(
+        columns={"n_mne": "n_py"}
+    ).copy()
+    count_df["location"] = count_df["subject"].str.rsplit("_", n=1).str[-1]
+    count_df["ica_round"] = count_df["ica_round"].map({1: "ica1", 2: "ica2"})
+    count_df = count_df[["subject", "location", "ica_round", "category", "n_py", "n_matlab"]]
+    count_path = Path(args.count_output) if args.count_output else output_dir / "ica_label_count_summary.csv"
 
     summary_path = output_dir / "ica_component_category_match_summary.csv"
     details_path = output_dir / "ica_component_category_match_details.csv"
@@ -472,10 +485,12 @@ def main():
 
     summary_df.to_csv(summary_path, index=False)
     details_df.to_csv(details_path, index=False)
+    count_df.to_csv(count_path, index=False)
     plot_summary(summary_df, plot_path)
 
     print(f"Saved summary to {summary_path}")
     print(f"Saved details to {details_path}")
+    print(f"Saved count summary to {count_path}")
     print(f"Saved plot to {plot_path}")
 
 

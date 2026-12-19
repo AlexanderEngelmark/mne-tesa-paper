@@ -3,7 +3,7 @@
 generate_walkthrough_figures.py
 
 Regenerate the Methods walkthrough figures for one example subject from the
-fixed-pipeline step files (process_v2.py output kept in a tmp dir), replicating
+fixed-pipeline step files (process_v5.py output kept in a tmp dir), replicating
 the layout of the current manuscript figures:
 
   epochs_1_evoked_baseline_correct.png  - evoked, full window, 10 kHz
@@ -23,13 +23,13 @@ the layout of the current manuscript figures:
 Reviewer cosmetics applied (Nigel Rogasch): component time axes in ms (not s)
 and component spectra limited to 0-100 Hz (not 0-500 Hz).
 
-Output goes to a SEPARATE directory (not mypaper_jnm/Img/) so the author can
-compare against the current manuscript figures before adopting them.
+Output goes to a separate directory so the generated figures can be compared
+with the manuscript versions before being copied into the paper source.
 
 Usage:
-    .venv312/bin/python analysis_code/generate_walkthrough_figures.py \
-        /media/alexander/T7/mne_tesa_rerun_tmp/GWM130_SP_PP_walkthrough/mne \
-        analysis_outputs_v2/walkthrough_figures_GWM130_SP_PP
+    python analysis_code/generate_walkthrough_figures.py \
+        /path/to/scratch/mne_tesa_rerun_tmp/GWM130_SP_PP_walkthrough/mne \
+        figures/walkthrough_GWM130_SP_PP
 """
 
 from __future__ import annotations
@@ -45,6 +45,9 @@ from scipy.signal import welch
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
+
+# SET THIS: example recording's raw EEGLAB .set file, used for the montage.
+DEFAULT_RAW_SET = Path("/path/to/xnat_eeglab_mne/GWM130_SP_PP/GWM130_SP_PP.set")
 
 RAW_SET = None  # set from argv[3]
 INTERP_WIN_MS = (-2, 15)
@@ -160,9 +163,7 @@ def main() -> None:
     global RAW_SET
     mne_dir = Path(sys.argv[1])
     out_dir = Path(sys.argv[2])
-    RAW_SET = Path(sys.argv[3]) if len(sys.argv) > 3 else (
-        Path("/media/alexander/T7/xnat_eeglab_mne/GWM130_SP_PP/GWM130_SP_PP.set")
-    )
+    RAW_SET = Path(sys.argv[3]) if len(sys.argv) > 3 else DEFAULT_RAW_SET
     out_dir.mkdir(parents=True, exist_ok=True)
 
     raw = mne.io.read_raw_eeglab(RAW_SET, preload=False, verbose=False)

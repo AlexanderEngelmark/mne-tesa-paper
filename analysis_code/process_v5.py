@@ -8,13 +8,11 @@ labels selected by the MNE-TESA automated component classification.
 The v5 ICA 2 policy requires both Fp1 and Fp2 for blink detection, with
 case-insensitive channel-name matching.
 
-This merges analysis_code/process.py (all 15 steps) with the ICA label saving
-from analysis_code/process_ica_comp.py, so the tmp-folder re-run produces both
-the step-wise .mat intermediates and the ICA comparison labels in one pass.
+The script produces the step-wise .mat intermediates and the ICA component
+labels in one pass.
 
 Labels are written to a *separate* labels directory (default:
-analysis_outputs_ica_comp_v2/) so the existing analysis_outputs_ica_comp/
-outputs from the previous pipeline version are never overwritten.
+analysis_outputs_v5/mne_tesa_labels/) so the main outputs are not cluttered.
 """
 
 import sys
@@ -41,7 +39,7 @@ from mne_tesa import (
 from mne_tesa_uti import rename_channels
 
 DEFAULT_LABELS_DIR = (
-    Path(__file__).resolve().parent.parent / "analysis_outputs_ica_comp_v2"
+    Path(__file__).resolve().parent.parent / "analysis_outputs_v5" / "mne_tesa_labels"
 )
 
 
@@ -480,7 +478,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--labels_dir",
         default=str(DEFAULT_LABELS_DIR),
-        help="Directory for ICA label JSONs (default: analysis_outputs_ica_comp_v2/)",
+        help="Directory for ICA label JSONs (default: analysis_outputs_v5/mne_tesa_labels/)",
     )
     args = parser.parse_args()
     process_subject(args.set_file, args.output_dir, args.labels_dir)

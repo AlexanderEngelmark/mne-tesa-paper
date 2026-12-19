@@ -5,7 +5,7 @@ aggregate_metrics_v5.py
 Aggregate v5 per-recording metrics into group-level statistics. Pooled tests
 use participant-blocked sign flips (the three sites from each participant are
 flipped together); site-specific tests retain one independent block per
-recording. Legacy defaults in aggregate_metrics_v2.py are unchanged:
+recording.
 
 - GMFA paired cluster-based permutation test (largest-significant-cluster
   counting rule as adopted 2026-10-06)
@@ -15,7 +15,7 @@ recording. Legacy defaults in aggregate_metrics_v2.py are unchanged:
 for each comparison (cumulative steps 1-15, individual steps 2-15,
 end-result = cumulative step 15) and each site (ALL, DLPFC, FEF, PP).
 
-Outputs (under --out-root, default analysis_outputs_v2/aggregate/):
+Outputs (under --out-root, default analysis_outputs_v5/aggregate/):
   aggregate_summary.csv                     one row per (comparison, step, site)
   <site>/end_result/end_result_gmfa.csv     per-timepoint GMFA stats (old schema)
   <site>/end_result/end_result_topography.csv
@@ -25,13 +25,11 @@ Outputs (under --out-root, default analysis_outputs_v2/aggregate/):
   mad/<site>/end_result/end_result_mad_timecourse.csv
   mad/gmfa_mad_summary.csv
 
-The <site>/ tree mirrors analysis_outputs_r/by_location/<site>/ so that
-r_analysis/generate_location_figures.R can be reused unchanged apart from the
-output-root path.
+The <site>/ tree is the schema consumed by generate_location_figures.R.
 
 Usage:
-    python aggregate_metrics_v2.py            # everything
-    python aggregate_metrics_v2.py --site FEF
+    python aggregate_metrics_v5.py            # everything
+    python aggregate_metrics_v5.py --site FEF
 """
 
 from __future__ import annotations
@@ -43,21 +41,20 @@ import numpy as np
 import pandas as pd
 from statsmodels.stats.multitest import multipletests
 
-from main import N_TIME_POINTS, T_MAX_MS, T_MIN_MS
+from main import FDR_ALPHA, N_TIME_POINTS, T_MAX_MS, T_MIN_MS
 from run_cluster_analysis import (
     CLUSTER_ALPHA,
     CLUSTER_N_PERM,
     CLUSTER_R_MIN,
     CLUSTER_SEED,
-    FDR_ALPHA,
     _cluster_perm_fisher_z,
     _cluster_perm_gmfa,
     _onesample_test,
     _paired_test,
 )
 
-IN_ROOT = Path("analysis_outputs_v2")
-OUT_ROOT = Path("analysis_outputs_v2") / "aggregate"
+IN_ROOT = Path("analysis_outputs_v5")
+OUT_ROOT = Path("analysis_outputs_v5") / "aggregate"
 TIMES = np.linspace(T_MIN_MS, T_MAX_MS, N_TIME_POINTS)
 SITES = ["ALL", "DLPFC", "FEF", "PP"]
 
@@ -121,7 +118,7 @@ def analyse_one(df_step: pd.DataFrame, site: str, comparison: str, step: int) ->
     """Run both cluster tests + MAD for one site/step.
 
     Returns a dict with the summary row plus the per-timepoint data frames and
-    cluster summary/details frames in the old analysis_outputs_r schema.
+    cluster summary/details frames in the shared per-site output schema.
     """
     pivot_gm = df_step.pivot(index="subject", columns="time_ms", values="gmfa_matlab")
     pivot_gn = df_step.pivot(index="subject", columns="time_ms", values="gmfa_mne")
