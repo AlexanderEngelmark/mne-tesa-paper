@@ -1,4 +1,4 @@
-# MNE-TESA code
+# MNE-TESA comparison code
 
 Code that reproduces the results in:
 
